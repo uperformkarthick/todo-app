@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #f5f5f5;
+            --surface: #fff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --text-dim: #94a3b8;
+            --border: #e2e8f0;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #eef2ff;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --danger-light: #fef2f2;
+            --success: #16a34a;
+            --success-light: #f0fdf4;
+            --warning: #d97706;
+            --warning-light: #fffbeb;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.15);
+            --high-bg: #fef2f2;
+            --high-text: #dc2626;
+            --medium-bg: #fffbeb;
+            --medium-text: #d97706;
+            --low-bg: #f0fdf4;
+            --low-text: #16a34a;
+            --highlight: #fef9c3;
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --border: #334155;
+            --primary: #6366f1;
+            --primary-hover: #818cf8;
+            --primary-light: #1e1b4b;
+            --danger: #f87171;
+            --danger-hover: #ef4444;
+            --danger-light: #3b1f1f;
+            --success: #4ade80;
+            --success-light: #1f3b2f;
+            --warning: #fbbf24;
+            --warning-light: #3b2f1f;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.5);
+            --high-bg: #3b1f1f;
+            --high-text: #f87171;
+            --medium-bg: #3b2f1f;
+            --medium-text: #fbbf24;
+            --low-bg: #1f3b2f;
+            --low-text: #4ade80;
+            --highlight: #422006;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+        }
+        .hidden { display: none !important; }
+        button { cursor: pointer; font-family: inherit; }
+        input, select { font-family: inherit; }
+
+        /* ── Toast ───────────────────────────────────── */
+        #toast {
+            position: fixed; top: 20px; right: 20px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+        }
+        .toast-item {
+            background: var(--surface); color: var(--text);
+            padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 500;
+            box-shadow: var(--shadow-md); pointer-events: auto;
+            animation: toastIn 0.3s ease; max-width: 360px;
+            border-left: 4px solid var(--primary);
+        }
+        .toast-item.error { border-left-color: var(--danger); background: var(--danger-light); }
+        .toast-item.success { border-left-color: var(--success); background: var(--success-light); }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* ── Auth ───────────────────────────────────── */
+        .auth-container {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .auth-card {
+            background: var(--surface); border-radius: 14px; padding: 36px 32px;
+            width: 100%; max-width: 420px; box-shadow: var(--shadow-md);
+        }
+        .auth-card h1 { font-size: 26px; font-weight: 700; text-align: center; margin-bottom: 4px; }
+        .auth-card .subtitle { text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
+        .auth-card label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; color: var(--text-muted); }
+        .auth-card input, .auth-card select {
+            width: 100%; padding: 11px 14px; border: 2px solid var(--border); border-radius: 8px;
+            font-size: 15px; outline: none; margin-bottom: 14px; transition: border-color 0.2s;
+            background: var(--surface); color: var(--text);
+        }
+        .auth-card input:focus, .auth-card select:focus { border-color: var(--primary); }
+        .auth-card button {
+            width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none;
+            border-radius: 8px; font-size: 15px; font-weight: 600; margin-top: 4px;
+            transition: background 0.2s, opacity 0.2s;
+        }
+        .auth-card button:hover:not(:disabled) { background: var(--primary-hover); }
+        .auth-card button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .auth-card .error { background: var(--danger-light); color: var(--danger); padding: 10px 14px; border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
+        .auth-card .switch { text-align: center; margin-top: 18px; font-size: 14px; color: var(--text-muted); }
+        .auth-card .switch a { color: var(--primary); cursor: pointer; font-weight: 500; text-decoration: none; }
+        .auth-card .switch a:hover { text-decoration: underline; }
+        .back-link { font-size: 14px; color: var(--primary); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 16px; }
+
+        /* ── App Shell ──────────────────────────────── */
+        .container { max-width: 720px; margin: 0 auto; padding: 32px 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+        header h1 { font-size: 28px; font-weight: 700; }
+        header .user-area { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        header .user-email { font-size: 13px; color: var(--text-muted); }
+        .btn-sm {
+            padding: 7px 14px; border: 2px solid var(--border); background: var(--surface);
+            border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--text);
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .btn-sm:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-danger-sm { border-color: var(--danger); color: var(--danger); }
+        .btn-danger-sm:hover { background: var(--danger); color: #fff; }
+        .btn-theme { font-size: 18px; padding: 6px 10px; background: none; border: none; cursor: pointer; border-radius: 50%; transition: background 0.2s; line-height: 1; }
+        .btn-theme:hover { background: var(--border); }
+
+        /* ── Add Form ───────────────────────────────── */
+        .add-form {
+            background: var(--surface); border-radius: 12px; padding: 16px 20px;
+            box-shadow: var(--shadow); margin-bottom: 20px;
+        }
+        .add-form .form-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .add-form .form-row:last-child { margin-bottom: 0; }
+        .add-form input[type="text"] {
+            flex: 1; min-width: 140px; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px;
+            font-size: 14px; outline: none; background: var(--bg); color: var(--text);
+            transition: border-color 0.2s;
+        }
+        .add-form input[type="text"]:focus { border-color: var(--primary); }
+        .add-form input[type="date"] {
+            padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px;
+            font-size: 14px; outline: none; background: var(--bg); color: var(--text);
+            transition: border-color 0.2s; width: 150px;
+        }
+        .add-form input[type="date"]:focus { border-color: var(--primary); }
+        .add-form select {
+            padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px;
+            font-size: 14px; outline: none; background: var(--bg); color: var(--text);
+            transition: border-color 0.2s;
+        }
+        .add-form select:focus { border-color: var(--primary); }
+        .add-form button {
+            padding: 10px 24px; background: var(--primary); color: #fff; border: none;
+            border-radius: 8px; font-size: 15px; font-weight: 600; white-space: nowrap;
+            transition: background 0.2s, opacity 0.2s;
+        }
+        .add-form button:hover:not(:disabled) { background: var(--primary-hover); }
+        .add-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* ── Toolbar ────────────────────────────────── */
+        .toolbar { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; flex-wrap: wrap; }
+        .search-input {
+            flex: 1; min-width: 160px; padding: 10px 14px; border: 2px solid var(--border);
+            border-radius: 8px; font-size: 14px; outline: none; background: var(--surface);
+            color: var(--text); transition: border-color 0.2s;
+        }
+        .search-input:focus { border-color: var(--primary); }
+        .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-tool {
+            padding: 8px 16px; border: 2px solid var(--border); background: var(--surface);
+            border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text);
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .btn-tool:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+        .btn-tool:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-tool.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+        /* ── Filters ────────────────────────────────── */
+        .filter-row { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; flex-wrap: wrap; }
+        .filters { display: flex; gap: 8px; }
+        .filters button {
+            padding: 7px 18px; border: 2px solid var(--border); background: var(--surface);
+            border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--text);
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .filters button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        .filter-select {
+            padding: 7px 14px; border: 2px solid var(--border); background: var(--surface);
+            border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text);
+            outline: none; cursor: pointer; transition: border-color 0.2s;
+        }
+        .filter-select:focus { border-color: var(--primary); }
+
+        /* ── Stats ──────────────────────────────────── */
+        .stats { text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 16px; }
+
+        /* ── Todo List ──────────────────────────────── */
+        .todo-list { display: flex; flex-direction: column; gap: 8px; }
+        .todo-item {
+            background: var(--surface); border-radius: 10px; padding: 14px 16px;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: var(--shadow); transition: box-shadow 0.2s, opacity 0.2s;
+        }
+        .todo-item:hover { box-shadow: var(--shadow-md); }
+        .todo-item.completed .todo-title { text-decoration: line-through; color: var(--text-dim); }
+        .todo-item.overdue { border-left: 4px solid var(--danger); }
+        .todo-item.drag-over { box-shadow: 0 0 0 2px var(--primary); }
+        .todo-item.dragging { opacity: 0.5; }
+
+        .drag-handle { cursor: grab; color: var(--text-dim); font-size: 18px; user-select: none; padding: 0 4px; flex-shrink: 0; }
+        .drag-handle:active { cursor: grabbing; }
+
+        .todo-checkbox { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+        .todo-content { flex: 1; min-width: 0; }
+        .todo-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .todo-title { font-size: 15px; font-weight: 600; word-break: break-word; }
+        .todo-desc { font-size: 13px; color: var(--text-muted); margin-top: 3px; word-break: break-word; }
+        .todo-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; font-size: 12px; }
+
+        .badge {
+            display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px;
+            font-size: 11px; font-weight: 600; white-space: nowrap;
+        }
+        .badge-high { background: var(--high-bg); color: var(--high-text); }
+        .badge-medium { background: var(--medium-bg); color: var(--medium-text); }
+        .badge-low { background: var(--low-bg); color: var(--low-text); }
+        .badge-cat { background: var(--primary-light); color: var(--primary); }
+        .badge-recur { background: var(--primary-light); color: var(--primary); }
+        .badge-overdue { background: var(--danger-light); color: var(--danger); }
+
+        .due-text { color: var(--text-muted); }
+        .due-text.overdue-text { color: var(--danger); font-weight: 600; }
+
+        .todo-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+        .btn-icon {
+            padding: 6px 10px; border: none; border-radius: 6px; font-size: 13px;
+            font-weight: 500; transition: all 0.2s; background: transparent; color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .btn-icon:hover { background: var(--border); }
+        .btn-edit { color: var(--primary); }
+        .btn-edit:hover { background: var(--primary-light); }
+        .btn-delete { color: var(--danger); }
+        .btn-delete:hover { background: var(--danger-light); }
+        .btn-add-sub { color: var(--primary); font-size: 16px; padding: 4px 8px; line-height: 1; }
+        .btn-add-sub:hover { background: var(--primary-light); }
+
+        .subtask-list { margin-left: 28px; border-left: 2px solid var(--border); padding-left: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .subtask-item { font-size: 14px; padding: 10px 14px; }
+        .subtask-item .todo-title { font-size: 14px; }
+
+        .progress-bar { width: 100%; height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; }
+        .progress-fill { height: 100%; background: var(--primary); border-radius: 2px; transition: width 0.3s; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+        .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+        /* ── Modal ──────────────────────────────────── */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); display: flex; align-items: center;
+            justify-content: center; z-index: 100; animation: fadeIn 0.2s;
+            padding: 20px;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal {
+            background: var(--surface); border-radius: 14px; padding: 28px;
+            width: 90%; max-width: 500px; box-shadow: var(--shadow-lg);
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal h2 { margin-bottom: 16px; font-size: 20px; }
+        .modal label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; color: var(--text-muted); }
+        .modal input[type="text"], .modal input[type="password"], .modal input[type="date"], .modal select, .modal textarea {
+            width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px;
+            font-size: 15px; outline: none; margin-bottom: 14px; background: var(--bg); color: var(--text);
+            transition: border-color 0.2s;
+        }
+        .modal input:focus, .modal select:focus, .modal textarea:focus { border-color: var(--primary); }
+        .modal textarea { resize: vertical; min-height: 60px; }
+        .modal .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+        .modal .checkbox-row input { width: 18px; height: 18px; accent-color: var(--primary); }
+        .modal .checkbox-row label { margin-bottom: 0; cursor: pointer; color: var(--text); }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+        .modal-actions button { padding: 10px 22px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; }
+        .btn-cancel { background: var(--border); color: var(--text); }
+        .btn-cancel:hover { background: var(--text-dim); color: #fff; }
+        .btn-save { background: var(--primary); color: #fff; }
+        .btn-save:hover:not(:disabled) { background: var(--primary-hover); }
+        .btn-save:disabled { opacity: 0.6; }
+        .btn-delete-confirm { background: var(--danger); color: #fff; }
+        .btn-delete-confirm:hover:not(:disabled) { background: var(--danger-hover); }
+
+        /* ── Spinner ────────────────────────────────── */
+        .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 40px auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .overdue-banner { background: var(--danger-light); color: var(--danger); padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+
+        /* ── Responsive ─────────────────────────────── */
+        @media (max-width: 640px) {
+            .container { padding: 20px 12px; }
+            header { flex-direction: column; align-items: flex-start; }
+            header h1 { font-size: 24px; }
+            header .user-area { width: 100%; justify-content: flex-start; }
+            .add-form { padding: 12px 14px; }
+            .add-form .form-row { flex-direction: column; gap: 8px; }
+            .add-form input[type="date"] { width: 100%; }
+            .add-form select { width: 100%; }
+            .add-form input[type="text"] { min-width: 0; }
+            .add-form button { width: 100%; }
+            .toolbar { flex-direction: column; }
+            .search-input { width: 100%; min-width: 0; }
+            .toolbar-actions { width: 100%; }
+            .toolbar-actions button { flex: 1; }
+            .filter-row { flex-direction: column; align-items: stretch; }
+            .filters { justify-content: center; }
+            .filter-select { width: 100%; text-align: center; }
+            .todo-item { padding: 12px; gap: 8px; }
+            .todo-actions { flex-wrap: nowrap; }
+            .todo-item .btn-icon { padding: 5px 8px; font-size: 12px; }
+            .subtask-list { margin-left: 16px; padding-left: 12px; }
+            .modal { padding: 20px; }
+            .auth-card { padding: 28px 20px; }
+            #toast { left: 12px; right: 12px; top: 12px; }
+            .toast-item { max-width: none; }
+        }
+    </style>
+</head>
+<body>
+    <div id="toast"></div>
+
+    <!-- ── Auth Screens ──────────────────────────── -->
+    <div id="authScreen" class="auth-container hidden">
+        <div class="auth-card" id="loginCard">
+            <h1>Todo App</h1>
+            <p class="subtitle">Sign in to your account</p>
+            <div class="error hidden" id="loginError"></div>
+            <form id="loginForm">
+                <label for="loginEmail">Email</label>
+                <input type="email" id="loginEmail" placeholder="you@example.com" required>
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" placeholder="Your password" required minlength="6">
+                <button type="submit" id="loginBtn">Sign In</button>
+            </form>
+            <p class="switch">Don't have an account? <a id="showRegister">Sign up</a></p>
+            <p class="switch"><a id="showForgotPw">Forgot password?</a></p>
+        </div>
+
+        <div class="auth-card hidden" id="registerCard">
+            <h1>Todo App</h1>
+            <p class="subtitle">Create a new account</p>
+            <div class="error hidden" id="registerError"></div>
+            <form id="registerForm">
+                <label for="regEmail">Email</label>
+                <input type="email" id="regEmail" placeholder="you@example.com" required>
+                <label for="regPassword">Password</label>
+                <input type="password" id="regPassword" placeholder="Min 6 characters" required minlength="6">
+                <label for="regSecQ">Security Question (for password reset)</label>
+                <input type="text" id="regSecQ" placeholder="e.g. What is your pet's name?">
+                <label for="regSecA">Security Answer</label>
+                <input type="text" id="regSecA" placeholder="Your answer">
+                <button type="submit" id="regBtn">Create Account</button>
+            </form>
+            <p class="switch">Already have an account? <a id="showLogin">Sign in</a></p>
+        </div>
+
+        <div class="auth-card hidden" id="forgotPwCard">
+            <h1>Todo App</h1>
+            <p class="subtitle">Reset your password</p>
+            <div class="error hidden" id="forgotError"></div>
+            <div id="forgotStep1">
+                <label for="forgotEmail">Email</label>
+                <input type="email" id="forgotEmail" placeholder="you@example.com" required>
+                <button type="button" id="forgotLookupBtn">Continue</button>
+            </div>
+            <div id="forgotStep2" class="hidden">
+                <p style="margin-bottom:14px;font-size:14px;color:var(--text-muted);">
+                    Security question: <strong id="forgotSecQ"></strong>
+                </p>
+                <label for="forgotAnswer">Your Answer</label>
+                <input type="text" id="forgotAnswer" placeholder="Enter your answer">
+                <label for="forgotNewPw">New Password</label>
+                <input type="password" id="forgotNewPw" placeholder="Min 6 characters" required minlength="6">
+                <button type="button" id="forgotResetBtn">Reset Password</button>
+            </div>
+            <p class="switch"><a id="showLoginFromForgot">Back to Sign in</a></p>
+        </div>
+    </div>
+
+    <!-- ── App Screen ────────────────────────────── -->
+    <div id="appScreen" class="container hidden">
+        <header>
+            <h1>Todo App</h1>
+            <div class="user-area">
+                <button class="btn-sm" id="btnSettings">Change Password</button>
+                <button class="btn-theme" id="btnTheme" title="Toggle dark mode">☀</button>
+                <span class="user-email" id="userEmail"></span>
+                <button class="btn-sm btn-danger-sm" id="btnLogout">Logout</button>
+            </div>
+        </header>
+
+        <form class="add-form" id="addForm">
+            <div class="form-row">
+                <input type="text" id="addTitle" placeholder="What needs to be done?" required maxlength="255">
+                <button type="submit" id="addBtn">Add</button>
+            </div>
+            <div class="form-row">
+                <input type="date" id="addDueDate">
+                <select id="addPriority">
+                    <option value="medium">🟡 Medium</option>
+                    <option value="high">🔴 High</option>
+                    <option value="low">🟢 Low</option>
+                </select>
+                <input type="text" id="addCategory" placeholder="Category" maxlength="50" list="categorySuggestions" style="flex:1;" autocomplete="off">
+                <datalist id="categorySuggestions"></datalist>
+                <select id="addRecurrence">
+                    <option value="">No repeat</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                </select>
+            </div>
+        </form>
+
+        <div class="toolbar">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search todos..." autocomplete="off">
+            <div class="toolbar-actions">
+                <button class="btn-tool" id="btnMarkAll">Mark All Complete</button>
+                <button class="btn-tool danger" id="btnClearCompleted">Clear Completed</button>
+            </div>
+        </div>
+
+        <div class="filter-row">
+            <div class="filters">
+                <button class="active" data-filter="all">All</button>
+                <button data-filter="active">Active</button>
+                <button data-filter="completed">Completed</button>
+            </div>
+            <select id="categoryFilter" class="filter-select">
+                <option value="">All Categories</option>
+            </select>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="spinner hidden" id="loadingSpinner"></div>
+        <div class="todo-list" id="todoList">
+            <div class="empty-state">
+                <div class="icon">&#x1F4CB;</div>
+                <p>No todos yet. Add one above!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Delete Confirmation Modal ─────────────── -->
+    <div class="modal-overlay hidden" id="deleteModal">
+        <div class="modal" style="max-width: 400px;">
+            <h2>Delete Todo</h2>
+            <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 15px;">
+                Are you sure you want to delete "<strong id="deleteTodoTitle"></strong>"?
+                <span id="deleteHasChildren" class="hidden" style="display:block;margin-top:8px;color:var(--danger);font-size:13px;">
+                    This will also delete all subtasks.
+                </span>
+            </p>
+            <div class="modal-actions">
+                <button class="btn-cancel" id="cancelDelete">Cancel</button>
+                <button class="btn-delete-confirm" id="confirmDelete">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Edit Modal ────────────────────────────── -->
+    <div class="modal-overlay hidden" id="editModal">
+        <div class="modal">
+            <h2>Edit Todo</h2>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <label for="editTitle">Title</label>
+                <input type="text" id="editTitle" required maxlength="255">
+                <label for="editDesc">Description</label>
+                <textarea id="editDesc" placeholder="Optional"></textarea>
+                <label for="editDueDate">Due Date</label>
+                <input type="date" id="editDueDate">
+                <label for="editPriority">Priority</label>
+                <select id="editPriority">
+                    <option value="low">🟢 Low</option>
+                    <option value="medium">🟡 Medium</option>
+                    <option value="high">🔴 High</option>
+                </select>
+                <label for="editCategory">Category</label>
+                <input type="text" id="editCategory" placeholder="e.g. Work, Personal" maxlength="50" list="categorySuggestions" autocomplete="off">
+                <label for="editRecurrence">Recurrence</label>
+                <select id="editRecurrence">
+                    <option value="">No repeat</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                </select>
+                <div class="checkbox-row">
+                    <input type="checkbox" id="editCompleted">
+                    <label for="editCompleted">Mark as completed</label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="cancelEdit">Cancel</button>
+                    <button type="submit" class="btn-save" id="editSaveBtn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── Settings Modal ────────────────────────── -->
+    <div class="modal-overlay hidden" id="settingsModal">
+        <div class="modal" style="max-width: 400px;">
+            <h2>Change Password</h2>
+            <form id="settingsForm">
+                <label for="settingsOldPw">Current Password</label>
+                <input type="password" id="settingsOldPw" required>
+                <label for="settingsNewPw">New Password</label>
+                <input type="password" id="settingsNewPw" required minlength="6">
+                <label for="settingsNewPw2">Confirm New Password</label>
+                <input type="password" id="settingsNewPw2" required minlength="6">
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="cancelSettings">Cancel</button>
+                    <button type="submit" class="btn-save" id="settingsSaveBtn">Change Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── SubTask Modal ─────────────────────────── -->
+    <div class="modal-overlay hidden" id="subtaskModal">
+        <div class="modal">
+            <h2>Add Subtask</h2>
+            <form id="subtaskForm">
+                <input type="hidden" id="subtaskParentId">
+                <label for="subtaskTitle">Title</label>
+                <input type="text" id="subtaskTitle" required maxlength="255">
+                <label for="subtaskDue">Due Date</label>
+                <input type="date" id="subtaskDue">
+                <label for="subtaskPriority">Priority</label>
+                <select id="subtaskPriority">
+                    <option value="medium">🟡 Medium</option>
+                    <option value="high">🔴 High</option>
+                    <option value="low">🟢 Low</option>
+                </select>
+                <label for="subtaskCategory">Category</label>
+                <input type="text" id="subtaskCategory" placeholder="e.g. Work, Personal" maxlength="50" list="categorySuggestions" autocomplete="off">
+                <label for="subtaskRecurrence">Recurrence</label>
+                <select id="subtaskRecurrence">
+                    <option value="">No repeat</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                </select>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="cancelSubtask">Cancel</button>
+                    <button type="submit" class="btn-save" id="subtaskSaveBtn">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const TOKEN_KEY = 'todo_token';
+        const THEME_KEY = 'todo_theme';
+        let todos = [];
+        let currentFilter = 'all';
+        let deleteTargetId = null;
+        let forgotEmail = '';
+        let subtaskParentId = null;
+
+        function getToken() { return localStorage.getItem(TOKEN_KEY); }
+        function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
+        function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+
+        function apiHeaders() {
+            const h = { 'Content-Type': 'application/json' };
+            const token = getToken();
+            if (token) h['Authorization'] = 'Bearer ' + token;
+            return h;
+        }
+
+        async function apiFetch(url, opts = {}) {
+            const res = await fetch(url, { ...opts, headers: { ...apiHeaders(), ...(opts.headers || {}) } });
+            if (res.status === 401) { clearToken(); showAuth(); throw new Error('Unauthorized'); }
+            return res;
+        }
+
+        function showToast(msg, type = '') {
+            const toast = document.getElementById('toast');
+            const el = document.createElement('div');
+            el.className = 'toast-item ' + type;
+            el.textContent = msg;
+            toast.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            document.getElementById('btnTheme').textContent = theme === 'dark' ? '☾' : '☀';
+            localStorage.setItem(THEME_KEY, theme);
+        }
+        function toggleTheme() {
+            applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        }
+        function initTheme() {
+            let saved = localStorage.getItem(THEME_KEY);
+            if (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches) saved = 'dark';
+            applyTheme(saved || 'light');
+        }
+        document.getElementById('btnTheme').addEventListener('click', toggleTheme);
+        initTheme();
+
+        function showAuth() {
+            document.getElementById('appScreen').classList.add('hidden');
+            document.getElementById('authScreen').classList.remove('hidden');
+        }
+        function showApp() {
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.remove('hidden');
+            loadUser(); loadTodos(); loadCategories();
+        }
+
+        function switchToRegister() {
+            document.getElementById('loginCard').classList.add('hidden');
+            document.getElementById('forgotPwCard').classList.add('hidden');
+            document.getElementById('registerCard').classList.remove('hidden');
+            document.getElementById('registerError').classList.add('hidden');
+        }
+        function switchToLogin() {
+            document.getElementById('registerCard').classList.add('hidden');
+            document.getElementById('forgotPwCard').classList.add('hidden');
+            document.getElementById('loginCard').classList.remove('hidden');
+            document.getElementById('loginError').classList.add('hidden');
+        }
+        function switchToForgotPw() {
+            document.getElementById('loginCard').classList.add('hidden');
+            document.getElementById('registerCard').classList.add('hidden');
+            document.getElementById('forgotPwCard').classList.remove('hidden');
+            document.getElementById('forgotError').classList.add('hidden');
+            document.getElementById('forgotStep2').classList.add('hidden');
+            document.getElementById('forgotStep1').classList.remove('hidden');
+            document.getElementById('forgotEmail').value = '';
+        }
+
+        document.getElementById('showRegister').addEventListener('click', switchToRegister);
+        document.getElementById('showLogin').addEventListener('click', switchToLogin);
+        document.getElementById('showForgotPw').addEventListener('click', switchToForgotPw);
+        document.getElementById('showLoginFromForgot').addEventListener('click', switchToLogin);
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const err = document.getElementById('loginError');
+            err.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Signing in...';
+            try {
+                const res = await fetch('/auth/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('loginEmail').value,
+                        password: document.getElementById('loginPassword').value,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) { err.textContent = data.detail || 'Login failed'; err.classList.remove('hidden'); return; }
+                setToken(data.access_token); showApp();
+            } catch { err.textContent = 'Network error. Please try again.'; err.classList.remove('hidden'); }
+            finally { btn.disabled = false; btn.textContent = 'Sign In'; }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('regBtn');
+            const err = document.getElementById('registerError');
+            err.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Creating...';
+            try {
+                const res = await fetch('/auth/register', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('regEmail').value,
+                        password: document.getElementById('regPassword').value,
+                        security_question: document.getElementById('regSecQ').value || null,
+                        security_answer: document.getElementById('regSecA').value || null,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) { err.textContent = data.detail || 'Registration failed'; err.classList.remove('hidden'); return; }
+                const loginRes = await fetch('/auth/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('regEmail').value,
+                        password: document.getElementById('regPassword').value,
+                    }),
+                });
+                const tData = await loginRes.json();
+                setToken(tData.access_token); showApp();
+            } catch { err.textContent = 'Network error. Please try again.'; err.classList.remove('hidden'); }
+            finally { btn.disabled = false; btn.textContent = 'Create Account'; }
+        });
+
+        document.getElementById('forgotLookupBtn').addEventListener('click', async () => {
+            const email = document.getElementById('forgotEmail').value.trim();
+            const err = document.getElementById('forgotError');
+            err.classList.add('hidden');
+            if (!email) return;
+            try {
+                const res = await fetch('/auth/forgot-password/question', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email }),
+                });
+                const data = await res.json();
+                if (!res.ok) { err.textContent = data.detail || 'Email not found'; err.classList.remove('hidden'); return; }
+                forgotEmail = email;
+                document.getElementById('forgotSecQ').textContent = data.security_question;
+                document.getElementById('forgotStep1').classList.add('hidden');
+                document.getElementById('forgotStep2').classList.remove('hidden');
+            } catch { err.textContent = 'Network error.'; err.classList.remove('hidden'); }
+        });
+
+        document.getElementById('forgotResetBtn').addEventListener('click', async () => {
+            const err = document.getElementById('forgotError');
+            err.classList.add('hidden');
+            const answer = document.getElementById('forgotAnswer').value.trim();
+            const newPw = document.getElementById('forgotNewPw').value;
+            if (!answer || !newPw || newPw.length < 6) { err.textContent = 'Please fill all fields correctly.'; err.classList.remove('hidden'); return; }
+            const btn = document.getElementById('forgotResetBtn');
+            btn.disabled = true; btn.textContent = 'Resetting...';
+            try {
+                const res = await fetch('/auth/forgot-password/reset', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: forgotEmail, security_answer: answer, new_password: newPw }),
+                });
+                const data = await res.json();
+                if (!res.ok) { err.textContent = data.detail || 'Reset failed'; err.classList.remove('hidden'); return; }
+                showToast('Password reset successfully. Please log in.', 'success');
+                switchToLogin();
+            } catch { err.textContent = 'Network error.'; err.classList.remove('hidden'); }
+            finally { btn.disabled = false; btn.textContent = 'Reset Password'; }
+        });
+
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            clearToken(); showAuth();
+            document.getElementById('loginForm').reset();
+            document.getElementById('registerForm').reset();
+            switchToLogin();
+        });
+
+        async function loadUser() {
+            try {
+                const res = await apiFetch('/auth/me');
+                const user = await res.json();
+                document.getElementById('userEmail').textContent = user.email;
+            } catch { /* handled by apiFetch */ }
+        }
+
+        document.getElementById('btnSettings').addEventListener('click', () => {
+            document.getElementById('settingsForm').reset();
+            document.getElementById('settingsModal').classList.remove('hidden');
+        });
+        document.getElementById('cancelSettings').addEventListener('click', () => {
+            document.getElementById('settingsModal').classList.add('hidden');
+        });
+        document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const oldPw = document.getElementById('settingsOldPw').value;
+            const newPw = document.getElementById('settingsNewPw').value;
+            const newPw2 = document.getElementById('settingsNewPw2').value;
+            if (newPw !== newPw2) { showToast('New passwords do not match.', 'error'); return; }
+            if (newPw.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
+            const btn = document.getElementById('settingsSaveBtn');
+            btn.disabled = true; btn.textContent = 'Saving...';
+            try {
+                const res = await apiFetch('/auth/change-password', {
+                    method: 'PUT', body: JSON.stringify({ old_password: oldPw, new_password: newPw }),
+                });
+                if (!res.ok) { const d = await res.json(); showToast(d.detail || 'Failed', 'error'); return; }
+                showToast('Password changed successfully.', 'success');
+                document.getElementById('settingsModal').classList.add('hidden');
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Network error.', 'error'); }
+            finally { btn.disabled = false; btn.textContent = 'Change Password'; }
+        });
+
+        async function loadTodos() {
+            const spinner = document.getElementById('loadingSpinner');
+            spinner.classList.remove('hidden');
+            try {
+                const params = new URLSearchParams();
+                if (currentFilter === 'active') params.set('completed', 'false');
+                else if (currentFilter === 'completed') params.set('completed', 'true');
+                const search = document.getElementById('searchInput').value.trim();
+                if (search) params.set('search', search);
+                const cat = document.getElementById('categoryFilter').value;
+                if (cat) params.set('category', cat);
+                const res = await apiFetch('/todos?' + params);
+                todos = await res.json();
+                render();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Failed to load todos.', 'error'); }
+            finally { spinner.classList.add('hidden'); }
+        }
+
+        let searchTimer;
+        document.getElementById('searchInput').addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadTodos, 300);
+        });
+
+        async function loadCategories() {
+            try {
+                const res = await apiFetch('/todos/categories');
+                const cats = await res.json();
+                const datalist = document.getElementById('categorySuggestions');
+                datalist.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">`).join('');
+                const select = document.getElementById('categoryFilter');
+                const current = select.value;
+                select.innerHTML = '<option value="">All Categories</option>' + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                select.value = current;
+            } catch { /* non-critical */ }
+        }
+
+        document.getElementById('categoryFilter').addEventListener('change', loadTodos);
+
+        function render() {
+            const list = document.getElementById('todoList');
+            const stats = document.getElementById('stats');
+
+            const flatTodos = flattenTodos(todos);
+            const remaining = flatTodos.filter(t => !t.completed).length;
+            stats.textContent = remaining + ' item' + (remaining !== 1 ? 's' : '') + ' remaining';
+
+            const hasCompleted = flatTodos.some(t => t.completed);
+            document.getElementById('btnClearCompleted').style.display = hasCompleted ? '' : 'none';
+
+            if (todos.length === 0) {
+                list.innerHTML = `<div class="empty-state"><div class="icon">&#x1F4CB;</div><p>${getEmptyMessage()}</p></div>`;
+                return;
+            }
+            list.innerHTML = renderTodos(todos);
+        }
+
+        function flattenTodos(todoList) {
+            let flat = [];
+            for (const t of todoList) {
+                flat.push(t);
+                if (t.children && t.children.length) flat = flat.concat(flattenTodos(t.children));
+            }
+            return flat;
+        }
+
+        function getEmptyMessage() {
+            if (currentFilter === 'active') return 'No active todos.';
+            if (currentFilter === 'completed') return 'No completed todos.';
+            return 'No todos yet. Add one above!';
+        }
+
+        function renderTodos(todoList, depth = 0) {
+            return todoList.map(todo => renderTodoItem(todo, depth)).join('');
+        }
+
+        function renderTodoItem(todo, depth) {
+            const completedClass = todo.completed ? ' completed' : '';
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const dueDate = todo.due_date ? new Date(todo.due_date) : null;
+            dueDate?.setHours(0, 0, 0, 0);
+            const isOverdue = dueDate && dueDate < today && !todo.completed;
+            const overdueClass = isOverdue ? ' overdue' : '';
+            const priorityIcons = { high: '🔴', medium: '🟡', low: '🟢' };
+            const recurIcons = { daily: '↻D', weekly: '↻W', monthly: '↻M' };
+            const hasChildren = todo.children && todo.children.length > 0;
+            const childCount = hasChildren ? todo.children.length : 0;
+            const childComplete = hasChildren ? todo.children.filter(c => c.completed).length : 0;
+
+            let metaHtml = '';
+            if (todo.priority) {
+                metaHtml += `<span class="badge badge-${todo.priority}">${priorityIcons[todo.priority] || ''} ${todo.priority}</span>`;
+            }
+            if (todo.category) {
+                metaHtml += `<span class="badge badge-cat">${escapeHtml(todo.category)}</span>`;
+            }
+            if (todo.recurrence_type) {
+                metaHtml += `<span class="badge badge-recur">${recurIcons[todo.recurrence_type] || '↻'} ${todo.recurrence_type}</span>`;
+            }
+            if (dueDate) {
+                const cls = isOverdue ? ' overdue-text' : '';
+                const label = isOverdue ? 'Overdue: ' : 'Due: ';
+                metaHtml += `<span class="due-text${cls}">${label}${dueDate.toLocaleDateString()}</span>`;
+            }
+            if (hasChildren) {
+                metaHtml += `<span class="badge badge-cat">${childComplete}/${childCount} done</span>`;
+            }
+
+            let childrenHtml = '';
+            if (hasChildren) {
+                childrenHtml = '<div class="progress-bar" style="margin-top:8px;margin-left:16px;"><div class="progress-fill" style="width:' + Math.round((childComplete/childCount)*100) + '%"></div></div>';
+                childrenHtml += '<div class="subtask-list">' + renderTodos(todo.children, depth + 1) + '</div>';
+            }
+
+            const isSubtask = depth > 0;
+            const itemClass = isSubtask ? ' subtask-item' : '';
+
+            return `
+                <div class="todo-item${completedClass}${overdueClass}${itemClass}"
+                     draggable="${depth === 0 ? 'true' : 'false'}"
+                     data-id="${todo.id}"
+                     ondragstart="handleDragStart(event)"
+                     ondragover="handleDragOver(event)"
+                     ondragleave="handleDragLeave(event)"
+                     ondrop="handleDrop(event)"
+                     ondragend="handleDragEnd(event)">
+                    ${depth === 0 ? '<span class="drag-handle" draggable="false">⠿</span>' : '<span style="width:26px;flex-shrink:0;"></span>'}
+                    <input type="checkbox" class="todo-checkbox" ${todo.completed ? 'checked' : ''}
+                        onchange="toggleTodo(${todo.id}, this.checked)">
+                    <div class="todo-content">
+                        <div class="todo-title-line">
+                            <span class="todo-title">${escapeHtml(todo.title)}</span>
+                        </div>
+                        ${todo.description ? `<div class="todo-desc">${escapeHtml(todo.description)}</div>` : ''}
+                        ${metaHtml ? `<div class="todo-meta">${metaHtml}</div>` : ''}
+                        ${isOverdue && !hasChildren ? '<div class="overdue-banner" style="margin-top:6px;">This task is overdue!</div>' : ''}
+                    </div>
+                    <div class="todo-actions">
+                        ${depth === 0 ? `<button class="btn-icon btn-add-sub" onclick="openSubtask(${todo.id})" title="Add subtask">+</button>` : ''}
+                        <button class="btn-icon btn-edit" onclick="openEdit(${todo.id})">Edit</button>
+                        <button class="btn-icon btn-delete" onclick="confirmDelete(${todo.id})">Delete</button>
+                    </div>
+                </div>
+                ${childrenHtml}`;
+        }
+
+        document.getElementById('addForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('addBtn');
+            const title = document.getElementById('addTitle').value.trim();
+            if (!title) return;
+            const dueDate = document.getElementById('addDueDate').value || null;
+            const priority = document.getElementById('addPriority').value;
+            const category = document.getElementById('addCategory').value.trim() || null;
+            const recurrence = document.getElementById('addRecurrence').value || null;
+            btn.disabled = true; btn.textContent = 'Adding...';
+            try {
+                const res = await apiFetch('/todos', {
+                    method: 'POST',
+                    body: JSON.stringify({ title, due_date: dueDate ? dueDate + 'T00:00:00' : null, priority, category, recurrence_type: recurrence }),
+                });
+                if (!res.ok) { const d = await res.json(); showToast(d.detail || 'Failed to add todo.', 'error'); return; }
+                document.getElementById('addTitle').value = '';
+                document.getElementById('addDueDate').value = '';
+                document.getElementById('addCategory').value = '';
+                document.getElementById('addRecurrence').value = '';
+                await loadTodos();
+                await loadCategories();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Network error.', 'error'); }
+            finally { btn.disabled = false; btn.textContent = 'Add'; }
+        });
+
+        async function toggleTodo(id, completed) {
+            const todo = findTodo(todos, id);
+            if (!todo) return;
+            try {
+                await apiFetch('/todos/' + id, {
+                    method: 'PUT',
+                    body: JSON.stringify({ title: todo.title, description: todo.description, completed, priority: todo.priority, category: todo.category, recurrence_type: todo.recurrence_type }),
+                });
+                await loadTodos();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Failed to update.', 'error'); }
+        }
+
+        function findTodo(list, id) {
+            for (const t of list) {
+                if (t.id === id) return t;
+                if (t.children) { const f = findTodo(t.children, id); if (f) return f; }
+            }
+            return null;
+        }
+
+        function openEdit(id) {
+            const todo = findTodo(todos, id);
+            if (!todo) return;
+            document.getElementById('editId').value = todo.id;
+            document.getElementById('editTitle').value = todo.title;
+            document.getElementById('editDesc').value = todo.description || '';
+            document.getElementById('editDueDate').value = todo.due_date ? todo.due_date.slice(0, 10) : '';
+            document.getElementById('editPriority').value = todo.priority || 'medium';
+            document.getElementById('editCategory').value = todo.category || '';
+            document.getElementById('editRecurrence').value = todo.recurrence_type || '';
+            document.getElementById('editCompleted').checked = todo.completed;
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        document.getElementById('cancelEdit').addEventListener('click', () => {
+            document.getElementById('editModal').classList.add('hidden');
+        });
+
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('editSaveBtn');
+            const id = document.getElementById('editId').value;
+            const title = document.getElementById('editTitle').value.trim();
+            const description = document.getElementById('editDesc').value.trim() || null;
+            const dueDate = document.getElementById('editDueDate').value || null;
+            const priority = document.getElementById('editPriority').value;
+            const category = document.getElementById('editCategory').value.trim() || null;
+            const recurrence = document.getElementById('editRecurrence').value || null;
+            const completed = document.getElementById('editCompleted').checked;
+            btn.disabled = true; btn.textContent = 'Saving...';
+            try {
+                const res = await apiFetch('/todos/' + id, {
+                    method: 'PUT',
+                    body: JSON.stringify({ title, description, completed, due_date: dueDate ? dueDate + 'T00:00:00' : null, priority, category, recurrence_type: recurrence }),
+                });
+                if (!res.ok) { const d = await res.json(); showToast(d.detail || 'Failed to save.', 'error'); return; }
+                document.getElementById('editModal').classList.add('hidden');
+                await loadTodos();
+                await loadCategories();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Network error.', 'error'); }
+            finally { btn.disabled = false; btn.textContent = 'Save'; }
+        });
+
+        function confirmDelete(id) {
+            const todo = findTodo(todos, id);
+            if (!todo) return;
+            deleteTargetId = id;
+            document.getElementById('deleteTodoTitle').textContent = todo.title;
+            if (todo.children && todo.children.length > 0) {
+                document.getElementById('deleteHasChildren').classList.remove('hidden');
+            } else {
+                document.getElementById('deleteHasChildren').classList.add('hidden');
+            }
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        document.getElementById('cancelDelete').addEventListener('click', () => {
+            document.getElementById('deleteModal').classList.add('hidden');
+            deleteTargetId = null;
+        });
+
+        document.getElementById('confirmDelete').addEventListener('click', async () => {
+            if (!deleteTargetId) return;
+            const btn = document.getElementById('confirmDelete');
+            btn.disabled = true; btn.textContent = 'Deleting...';
+            try {
+                await apiFetch('/todos/' + deleteTargetId, { method: 'DELETE' });
+                document.getElementById('deleteModal').classList.add('hidden');
+                deleteTargetId = null;
+                await loadTodos();
+                await loadCategories();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Failed to delete.', 'error'); }
+            finally { btn.disabled = false; btn.textContent = 'Delete'; deleteTargetId = null; }
+        });
+
+        document.getElementById('btnMarkAll').addEventListener('click', async () => {
+            const btn = document.getElementById('btnMarkAll');
+            btn.disabled = true;
+            try {
+                const res = await apiFetch('/todos/batch/complete', { method: 'PUT' });
+                const data = await res.json();
+                showToast(data.updated_count + ' items marked complete.', 'success');
+                await loadTodos();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Failed.', 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        document.getElementById('btnClearCompleted').addEventListener('click', async () => {
+            const btn = document.getElementById('btnClearCompleted');
+            btn.disabled = true;
+            try {
+                const res = await apiFetch('/todos/batch/completed', { method: 'DELETE' });
+                const data = await res.json();
+                showToast(data.deleted_count + ' completed items cleared.', 'success');
+                await loadTodos();
+                await loadCategories();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Failed.', 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        document.querySelectorAll('.filters button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                loadTodos();
+            });
+        });
+
+        let draggedId = null;
+
+        function handleDragStart(e) {
+            draggedId = parseInt(e.currentTarget.dataset.id);
+            e.currentTarget.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedId);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const target = e.currentTarget;
+            if (parseInt(target.dataset.id) !== draggedId) {
+                target.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault();
+            const target = e.currentTarget;
+            target.classList.remove('drag-over');
+            const targetId = parseInt(target.dataset.id);
+            if (draggedId === targetId) return;
+
+            const item = todos.find(t => t.id === draggedId);
+            const targetIdx = todos.findIndex(t => t.id === targetId);
+            if (!item || targetIdx === -1) return;
+
+            todos = todos.filter(t => t.id !== draggedId);
+            todos.splice(targetIdx, 0, item);
+
+            render();
+
+            const order = todos.map((t, i) => ({ id: t.id, position: i }));
+            try {
+                await apiFetch('/todos/reorder', {
+                    method: 'PUT',
+                    body: JSON.stringify({ order }),
+                });
+            } catch (ex) {
+                if (ex.message !== 'Unauthorized') {
+                    showToast('Failed to save order.', 'error');
+                    loadTodos();
+                }
+            }
+        }
+
+        function handleDragEnd(e) {
+            e.currentTarget.classList.remove('dragging');
+            document.querySelectorAll('.todo-item').forEach(el => el.classList.remove('drag-over'));
+            draggedId = null;
+        }
+
+        function openSubtask(parentId) {
+            subtaskParentId = parentId;
+            document.getElementById('subtaskParentId').value = parentId;
+            document.getElementById('subtaskTitle').value = '';
+            document.getElementById('subtaskDue').value = '';
+            document.getElementById('subtaskPriority').value = 'medium';
+            document.getElementById('subtaskCategory').value = '';
+            document.getElementById('subtaskRecurrence').value = '';
+            document.getElementById('subtaskModal').classList.remove('hidden');
+        }
+
+        document.getElementById('cancelSubtask').addEventListener('click', () => {
+            document.getElementById('subtaskModal').classList.add('hidden');
+            subtaskParentId = null;
+        });
+
+        document.getElementById('subtaskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('subtaskTitle').value.trim();
+            if (!title) return;
+            const dueDate = document.getElementById('subtaskDue').value || null;
+            const priority = document.getElementById('subtaskPriority').value;
+            const category = document.getElementById('subtaskCategory').value.trim() || null;
+            const recurrence = document.getElementById('subtaskRecurrence').value || null;
+            const parentId = parseInt(document.getElementById('subtaskParentId').value);
+            const btn = document.getElementById('subtaskSaveBtn');
+            btn.disabled = true; btn.textContent = 'Adding...';
+            try {
+                const res = await apiFetch('/todos', {
+                    method: 'POST',
+                    body: JSON.stringify({ title, due_date: dueDate ? dueDate + 'T00:00:00' : null, priority, category, recurrence_type: recurrence, parent_id: parentId }),
+                });
+                if (!res.ok) { const d = await res.json(); showToast(d.detail || 'Failed', 'error'); return; }
+                document.getElementById('subtaskModal').classList.add('hidden');
+                subtaskParentId = null;
+                await loadTodos();
+                await loadCategories();
+            } catch (ex) { if (ex.message !== 'Unauthorized') showToast('Network error.', 'error'); }
+            finally { btn.disabled = false; btn.textContent = 'Add'; }
+        });
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        if (getToken()) { showApp(); } else { showAuth(); }
+    </script>
+</body>
+</html>
