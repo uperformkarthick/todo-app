@@ -1,4 +1,4 @@
-from sqlalchemy import text
+from sqlalchemy import text, inspect
 from app.database import engine
 
 
@@ -23,28 +23,37 @@ def set_version(version: int):
         conn.commit()
 
 
+def _has_column(table_name: str, column_name: str) -> bool:
+    insp = inspect(engine)
+    columns = [c["name"] for c in insp.get_columns(table_name)]
+    return column_name in columns
+
+
 def run_migrations():
+    engine.dispose()
     ensure_schema_version_table()
     current = get_current_version()
 
+    MIGRATION_COUNT = 9
+
+    if current == 0:
+        try:
+            if _has_column("users", "security_answer_hash"):
+                for v in range(1, MIGRATION_COUNT + 1):
+                    set_version(v)
+                return
+        except Exception:
+            pass
+
     migrations = [
-        # 1: due_date column for todos
         (1, "ALTER TABLE todos ADD COLUMN due_date DATETIME"),
-        # 2: priority column for todos
         (2, "ALTER TABLE todos ADD COLUMN priority VARCHAR(10) DEFAULT 'medium'"),
-        # 3: category column for todos
         (3, "ALTER TABLE todos ADD COLUMN category VARCHAR(50)"),
-        # 4: position column for todos
         (4, "ALTER TABLE todos ADD COLUMN position INTEGER DEFAULT 0"),
-        # 5: parent_id for subtasks
         (5, "ALTER TABLE todos ADD COLUMN parent_id INTEGER REFERENCES todos(id)"),
-        # 6: recurrence_type column
         (6, "ALTER TABLE todos ADD COLUMN recurrence_type VARCHAR(20)"),
-        # 7: recurrence_next_date column
         (7, "ALTER TABLE todos ADD COLUMN recurrence_next_date DATETIME"),
-        # 8: security_question for users
         (8, "ALTER TABLE users ADD COLUMN security_question VARCHAR(255)"),
-        # 9: security_answer_hash for users
         (9, "ALTER TABLE users ADD COLUMN security_answer_hash VARCHAR(255)"),
     ]
 
